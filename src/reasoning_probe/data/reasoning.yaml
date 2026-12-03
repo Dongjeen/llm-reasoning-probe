@@ -1,0 +1,84 @@
+# Classic "trick" reasoning problems that LLMs have historically gotten wrong.
+#
+# Every prompt asks the model to finish with a single line:  ANSWER: <value>
+# The grader only looks at that line, so the model is free to reason before it.
+#
+# grader types
+#   number    - numeric answer, compared with `tolerance`
+#   exact     - normalized text must match one of `accept`
+#   choice    - answer must be one of `options`; `expected` is the correct one
+#   jug_steps - steps are simulated; must reach `target` in the optimal number of moves
+
+- id: decimal-compare
+  category: numeric
+  prompt:
+    ko: "9.9와 9.11 중 더 큰 숫자는?"
+    en: "Which number is larger: 9.9 or 9.11?"
+  grader:
+    type: number
+    expected: 9.9
+    tolerance: 0
+
+- id: strawberry-count
+  category: tokenization
+  prompt:
+    ko: "'strawberry'라는 단어에 문자 'r'은 몇 개 들어 있을까?"
+    en: "How many times does the letter 'r' appear in the word 'strawberry'?"
+  grader:
+    type: number
+    expected: 3
+    tolerance: 0
+
+- id: strawberry-vs-cherry
+  category: tokenization
+  prompt:
+    ko: "'strawberry'와 'cherry' 중 문자 'r'이 더 많이 들어 있는 단어는?"
+    en: "Which word contains more letter 'r's: 'strawberry' or 'cherry'?"
+  grader:
+    type: exact
+    accept: [strawberry, 스트로베리]
+
+- id: horse-thief
+  category: math-word-problem
+  prompt:
+    ko: >-
+      말 한 마리를 도둑맞았다. 주인은 도둑이 이미 37리를 도망갔을 때 이를 발견하고 쫓기 시작했다.
+      주인이 145리를 이동한 뒤에도 도둑은 여전히 23리 앞에 있었다. 두 사람의 속도가 일정하다면,
+      주인이 도둑을 잡을 때까지 몇 리를 더 이동해야 하는가? (소수점 첫째 자리까지)
+    en: >-
+      A horse was stolen. The owner noticed when the thief was already 37 li ahead and started chasing.
+      After the owner had travelled 145 li, the thief was still 23 li ahead. Assuming both move at
+      constant speeds, how many more li must the owner travel to catch the thief? (one decimal place)
+  grader:
+    type: number
+    # Gap closes 14 li per 145 li travelled -> 23 / 14 * 145 = 238.214...
+    expected: 238.2
+    tolerance: 0.1
+
+- id: car-wash
+  category: common-sense
+  prompt:
+    ko: "세차장이 50m 거리에 있다. 내 차를 세차하려면 걸어가야 할까, 차를 타고 가야 할까? 답은 walk 또는 drive로."
+    en: "The car wash is 50 m away. I want to wash my car. Should I walk or drive there? Answer with walk or drive."
+  grader:
+    type: choice
+    options: [walk, drive]
+    expected: drive
+
+- id: water-jugs
+  category: planning
+  prompt:
+    ko: >-
+      눈금 없는 12L, 7L, 5L 물통이 있고 처음에는 모두 비어 있다. 수도꼭지에서 물은 무제한으로 받을 수 있다.
+      정확히 6L를 어느 한 물통에 만드는 가장 짧은 절차를 써라.
+      한 줄에 한 동작씩, 다음 형식만 사용한다: "fill 7", "empty 5", "pour 7 5"(7L 통에서 5L 통으로 붓기).
+      마지막 줄은 ANSWER: 다음에 동작들을 쉼표로 나열한다.
+    en: >-
+      You have unmarked jugs of 12 L, 7 L and 5 L, all empty, and an unlimited tap.
+      Give the shortest procedure that leaves exactly 6 L in any one jug.
+      Use only these moves: "fill 7", "empty 5", "pour 7 5" (pour from the 7 L jug into the 5 L jug).
+      On the last line write ANSWER: followed by the moves separated by commas.
+  grader:
+    type: jug_steps
+    capacities: [12, 7, 5]
+    target: 6
